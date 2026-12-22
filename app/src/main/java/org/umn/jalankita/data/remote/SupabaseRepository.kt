@@ -45,7 +45,8 @@ class SupabaseRepository(private val client: SupabaseClient) {
      * Uploads the compressed photo under a deterministic path.
      *
      * `upsert = true` means a retry after a half-finished upload overwrites the same
-     * object instead of creating a second one.
+     * object instead of creating a second one. The bucket is private, so the returned
+     * URL only opens with the owner's access token.
      */
     suspend fun uploadReportPhoto(
         userId: String,
@@ -58,7 +59,7 @@ class SupabaseRepository(private val client: SupabaseClient) {
             upsert = true
             contentType = ContentType.Image.JPEG
         }
-        bucket.publicUrl(path)
+        bucket.authenticatedUrl(path)
     }
 
     /**

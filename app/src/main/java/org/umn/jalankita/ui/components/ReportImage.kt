@@ -18,6 +18,9 @@ import java.io.File
 /**
  * The local file wins when it is still on disk: it works offline and avoids a
  * round trip. The uploaded copy is the fallback.
+ *
+ * shortcut: the bucket is private and Coil sends no token, so that fallback shows the
+ * category illustration; use signed URLs once reports are restored on a new device.
  */
 fun Report.imageModel(): Any? {
     val local = photoPath?.let(::File)?.takeIf { it.exists() && it.length() > 0 }

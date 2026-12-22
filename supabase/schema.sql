@@ -196,20 +196,25 @@ revoke all on public.notifications from anon;
 -- ============================================================================
 -- Storage: report-images bucket
 -- ----------------------------------------------------------------------------
--- Photos are public to read (the app stores the public URL on the report) but
--- a user may only write inside their own folder: reports live at
+-- Photos are private, like the report rows they belong to: a user may only read
+-- and write inside their own folder, never list anyone else's. Reports live at
 --   report-images/{user_id}/{report_id}.jpg
 -- ============================================================================
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('report-images', 'report-images', true, 5242880, array['image/jpeg', 'image/png'])
+values ('report-images', 'report-images', false, 5242880, array['image/jpeg'])
 on conflict (id) do update
     set public = excluded.public,
         file_size_limit = excluded.file_size_limit,
         allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "report_images_public_read" on storage.objects;
-create policy "report_images_public_read" on storage.objects
-    for select using (bucket_id = 'report-images');
+drop policy if exists "report_images_select_own_folder" on storage.objects;
+create policy "report_images_select_own_folder" on storage.objects
+    for select to authenticated
+    using (
+        bucket_id = 'report-images'
+        and (storage.foldername(name))[1] = auth.uid()::text
+    );
 
 drop policy if exists "report_images_insert_own_folder" on storage.objects;
 create policy "report_images_insert_own_folder" on storage.objects
