@@ -55,6 +55,7 @@ Google Maps bersifat opsional. Tanpa API key, lokasi dapat dipilih dengan koordi
 - [Panduan teknis, konfigurasi backend, dan alur penggunaan](docs/TECHNICAL.md)
 - [Hasil pemeriksaan & batas pengujian](docs/VERIFICATION.md)
 - [Logo dan identitas visual](docs/brand/README.md)
+- [Privasi](docs/PRIVACY.md) dan [keamanan](docs/SECURITY.md)
 - [Skema Supabase](supabase/schema.sql)
 
 ```bash

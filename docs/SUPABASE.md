@@ -28,6 +28,7 @@ Daftarkan akun melalui aplikasi setelah backend dikonfigurasi. Akun yang sebelum
 - Ambil foto kerusakan, pilih kategori, dan sertakan lokasi.
 - Kirim laporan; periksa baris milik pengguna di tabel `reports` dan foto pada bucket `report-images`.
 - Matikan koneksi, buat laporan baru, lalu aktifkan koneksi kembali. Laporan tertunda seharusnya tersinkron tanpa duplikasi.
-- Pastikan pengguna lain tidak dapat mengubah laporan milik Anda.
+- Pastikan pengguna lain tidak dapat membaca atau mengubah laporan milik Anda.
+- Pastikan bucket `report-images` berstatus privat dan `photo_url` tidak terbuka di browser tanpa login. Lihat [tinjauan keamanan](SECURITY.md).
 
 Server belum dianggap aktif sebelum langkah di atas berhasil. Google Maps tidak diperlukan untuk menghubungkan Supabase.
