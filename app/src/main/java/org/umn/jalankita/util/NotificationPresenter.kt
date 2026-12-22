@@ -1,5 +1,6 @@
 package org.umn.jalankita.util
 
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -57,6 +58,8 @@ class NotificationPresenter(private val context: Context) : StatusNotifier {
         )
     }
 
+    // canPostNotifications() covers the permission; lint cannot see through it.
+    @SuppressLint("MissingPermission")
     override fun show(
         title: String,
         message: String,

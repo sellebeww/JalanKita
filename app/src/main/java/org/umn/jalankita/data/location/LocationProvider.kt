@@ -8,6 +8,7 @@ import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import com.google.android.gms.location.CurrentLocationRequest
@@ -173,6 +174,7 @@ class LocationProvider(private val context: Context) {
             ).distinct().joinToString(", ").takeIf { it.isNotBlank() }
         }
 
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private suspend fun awaitGeocode(
         geocoder: Geocoder,
         latitude: Double,
