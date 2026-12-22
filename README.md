@@ -62,3 +62,7 @@ Google Maps bersifat opsional. Tanpa API key, lokasi dapat dipilih dengan koordi
 ./gradlew lintDebug
 ./gradlew connectedDebugAndroidTest  # memerlukan perangkat atau emulator
 ```
+
+## Lisensi
+
+Dibuat oleh Vassel Goleyu dan dirilis di bawah [Lisensi MIT](LICENSE). Copyright (c) 2026 Vassel Goleyu.
