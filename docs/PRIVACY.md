@@ -31,7 +31,8 @@ Aplikasi tidak memasang SDK iklan atau analitik.
 
 - **Supabase**, jika dikonfigurasi: akun, laporan, dan foto.
 - **Layanan geocoder Android** di perangkat: koordinat, untuk mencari nama jalan.
-- **Google Play Services**: penyedia lokasi perangkat.
+- **Google Play Services**: penyedia lokasi perangkat. Tanpa layanan ini, aplikasi memakai GPS sistem.
+- **Aplikasi yang Anda pilih** lewat tombol Bagikan atau Buka di Aplikasi Peta: kategori, koordinat, dan keterangan laporan. Nama pelapor dan foto tidak disertakan.
 - **Google Maps**, hanya jika API key diisi: area peta yang dibuka.
 - **Pencadangan Android**: `allowBackup` masih aktif tanpa pengecualian. Jika pencadangan aktif di perangkat, data aplikasi termasuk foto, koordinat, dan akun lokal dapat ikut tersalin ke akun Google pengguna.
 
@@ -39,7 +40,8 @@ Aplikasi tidak memasang SDK iklan atau analitik.
 
 - Menghapus data aplikasi atau mencopot aplikasi menghilangkan data di perangkat itu, tetapi bukan salinan di server atau cadangan Android.
 - Keluar dari akun tidak menghapus laporan di perangkat. Pada perangkat yang dipakai bersama, peta akun berikutnya masih menampilkan laporan yang tersimpan.
-- Aplikasi belum punya tombol hapus laporan atau hapus akun. Penghapusan di server dilakukan pengelola proyek: menghapus pengguna ikut menghapus profil, laporan, dan notifikasinya, sedangkan foto di `report-images/{user_id}/` harus dihapus terpisah.
+- Laporan yang belum terkirim dapat dihapus lewat **Detail Laporan > Hapus Laporan**, termasuk fotonya di perangkat.
+- Aplikasi belum dapat menghapus laporan yang sudah terkirim atau akun. Penghapusan di server dilakukan pengelola proyek: menghapus pengguna ikut menghapus profil, laporan, dan notifikasinya, sedangkan foto di `report-images/{user_id}/` harus dihapus terpisah.
 - Masa simpan data di server belum ditentukan.
 
 Kontrol akses dan sisa risikonya dicatat di [SECURITY.md](SECURITY.md).

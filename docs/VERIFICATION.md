@@ -1,38 +1,39 @@
 # Verifikasi JalanKita
 
-Terakhir diperiksa: **23 Desember 2026**, pada kode commit `7bf965c`, di macOS dengan Temurin JDK 17.
+Terakhir diperiksa: **23 Desember 2026**, pada versi 1.1.0, di macOS dengan Temurin JDK 17.
 
-## Hasil baseline
+## Hasil pemeriksaan otomatis
 
 | Pemeriksaan | Perintah | Hasil |
 |---|---|---|
-| Unit test | `./gradlew testDebugUnitTest --rerun` | Lulus: 52 tes, 0 gagal, 0 error, 0 dilewati |
-| Tes instrumentasi | `./gradlew connectedDebugAndroidTest` | Lulus: 10 tes, 0 gagal (9 `ReportDaoTest`, 1 `PhotoStorageTest`) di emulator Android 10 |
-| Lint | `./gradlew lintAnalyzeDebug --rerun lintReportDebug --rerun lintDebug --rerun` | Lulus: 0 error, 40 peringatan, 2 petunjuk |
+| Unit test | `./gradlew testDebugUnitTest` | Lulus: 56 tes, 0 gagal |
+| Tes instrumentasi | `./gradlew connectedDebugAndroidTest` | Lulus: 11 tes, 0 gagal (10 `ReportDaoTest`, 1 `PhotoStorageTest`) di emulator Android 13 |
+| Lint | `./gradlew lintDebug` | Lulus: 0 error, 41 peringatan, 2 petunjuk |
 | APK debug | `./gradlew assembleDebug` | Berhasil |
-| Tautan dokumentasi | Pemeriksaan tautan lokal di semua berkas Markdown | 22 tautan, 0 rusak |
+| Policy Supabase | `bash supabase/tests/rls_test.sh` | Lulus di Postgres sekali pakai (Docker) |
 
-Dari 40 peringatan lint, 27 menyangkut versi dependensi atau plugin Gradle yang lebih baru. Sisanya mencakup resource yang tidak terpakai, target API, dan gaya kode.
+Sebagian besar peringatan lint menyangkut versi dependensi atau plugin Gradle yang lebih baru. Sisanya mencakup resource yang tidak terpakai, target API, dan gaya kode.
 
 ## Pemeriksaan di emulator
 
-Alur berikut dijalankan pada emulator Android 10 dengan penyimpanan lokal:
+Dijalankan dengan penyimpanan lokal di emulator Android 13 tanpa Google Play services, kecuali disebut lain:
 
-- Konfirmasi password yang berbeda ditolak dengan pesan "Konfirmasi password tidak cocok".
-- Pendaftaran akun baru berhasil dan membuka Beranda.
-- Aplikasi dapat ditutup paksa lalu dibuka lagi dengan akun yang sama.
-- Beranda tampil dalam tema terang, tema gelap, dan teks 150 persen.
+- Mendaftar, keluar, lalu masuk lagi. Setelah keluar, tombol Kembali tidak membuka isi akun.
+- Tombol Kembali dari Beranda menutup aplikasi (juga di Android 10).
+- Lokasi terdeteksi lewat GPS sistem (juga di Android 10). Koordinat manual, termasuk dengan koma desimal, tetap dipakai setelah kembali ke formulir.
+- Mengambil foto, membatalkan pratinjau, dan membatalkan pengambilan ulang. Foto pertama tetap ada dan foto yang tidak dipakai terhapus.
+- Menyimpan laporan dalam mode pesawat. Setelah aplikasi ditutup paksa, laporan masih ada dengan status Menunggu Sinkronisasi.
+- Mencari riwayat, membagikan laporan, membuka titik di peta lewat browser, dan menghapus laporan beserta foto dan notifikasinya.
+- Tema terang, tema gelap, dan teks 150 persen pada Beranda, riwayat, dan detail laporan.
 
-**Diperbaiki.** Pendaftaran akun baru semula membuat aplikasi crash karena hitungan laporan bernilai `NULL` untuk akun tanpa laporan. `ReportDaoTest` kini mencakup kasus ini. Tesnya gagal sebelum perbaikan dan lulus sesudahnya.
-
-**Belum diperbaiki.** Pada teks 150 persen di layar selebar 393 dp, label "Notifikasi" di navigasi bawah terpecah menjadi dua baris.
+Di emulator Android 10, preview kamera muncul tetapi layanan kamera emulatornya berhenti saat foto diambil. Aplikasi menampilkan pesan setelah 15 detik. Kamera tiruan di Android 13 (`-camera-back emulated`) berfungsi.
 
 ## Belum diperiksa
 
-- **Policy Supabase, pemeriksaan ulang.** `bash supabase/tests/rls_test.sh` lulus pada pemeriksaan sebelumnya di tanggal yang sama (commit `7b751a1`), dan folder `supabase/` tidak berubah sejak itu. Tes tidak dapat diulang kali ini karena Docker tidak merespons.
-- **Alur laporan.** Mengambil foto, memilih lokasi, dan menyimpan laporan belum dicoba lewat tampilan aplikasi.
-- **Server Supabase sungguhan.** Aplikasi belum terhubung ke proyek Supabase. Tes policy memakai tiruan minimal skema `auth` dan `storage`, bukan Storage API.
+- **Server Supabase sungguhan.** Aplikasi belum terhubung ke proyek Supabase, jadi pengiriman dan pemulihan laporan dari server baru diuji dengan tiruan. Tes policy memakai tiruan minimal skema `auth` dan `storage`, bukan Storage API.
 - **Google Maps.** Belum diaktifkan.
+- **Ponsel fisik dan perangkat dengan Google Play services.** Lokasi lewat Play services dan kamera sungguhan belum dicoba.
+- **APK rilis.** Build rilis dan penandatanganan belum dicoba.
 
 ## Status screenshot
 

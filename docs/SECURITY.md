@@ -47,7 +47,7 @@ Jika versi lama skema pernah dipasang, jalankan ulang `schema.sql`: bucket diuba
 | Batas deskripsi 300 karakter hanya ada di UI | Tambahkan `check` di database |
 | `photo_url` dapat diisi URL sembarang oleh pemilik laporan | Pengelola membuka foto dari bucket, bukan dari URL ini |
 | Password akun lokal memakai SHA-256 satu putaran dan dapat direset tanpa verifikasi | Pakai akun lokal hanya untuk pemakaian tanpa server |
-| Belum ada penghapusan laporan atau akun dari aplikasi | Tambahkan sebelum dibuka untuk umum |
+| Laporan yang sudah terkirim dan akun belum dapat dihapus dari aplikasi | Tambahkan sebelum dibuka untuk umum |
 
 ## Menjalankan uji
 

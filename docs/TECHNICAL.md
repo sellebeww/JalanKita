@@ -22,6 +22,10 @@ Tanpa konfigurasi Supabase, akun dan laporan hanya tersimpan pada perangkat. Kon
 
 Kirim langsung dan pekerjaan latar belakang berbagi mutex agar tidak mengunggah laporan bersamaan. Pembatalan coroutine diteruskan; laporan yang terputus saat `SYNCING` diambil kembali pada percobaan berikutnya.
 
+Antrean dibatasi per akun: hanya laporan milik akun yang sedang masuk yang dikirim. Setelah pengiriman, aplikasi mengambil status terbaru dan memulihkan laporan yang ada di server tetapi belum ada di perangkat, misalnya setelah ganti ponsel. Foto laporan yang dipulihkan belum ikut terunduh, sehingga yang tampil ilustrasi kategorinya.
+
+Laporan dapat dihapus dari perangkat selama belum terkirim dan tidak sedang dikirim. Laporan yang sudah terkirim tidak dapat dihapus dari aplikasi.
+
 | Status | Makna |
 |---|---|
 | `reportStatus` | Tindak lanjut: menunggu, terverifikasi, ditangani, selesai, atau butuh info |
@@ -35,7 +39,7 @@ Ikuti [panduan Supabase](SUPABASE.md). Skema database, kebijakan akses, dan peny
 
 ## Lokasi dan peta
 
-Google Maps bersifat opsional dan belum diaktifkan. Tanpa key, pengguna dapat memasukkan koordinat manual. GPS dapat menyediakan koordinat tanpa internet; nama jalan memerlukan reverse geocoding. Peringatan sekitar menggunakan jarak dari koordinat dan mengecualikan laporan berstatus selesai.
+Google Maps bersifat opsional dan belum diaktifkan. Tanpa key, pengguna dapat memasukkan koordinat manual. Lokasi diambil dari Google Play services, atau langsung dari GPS sistem pada perangkat tanpa layanan itu. GPS dapat menyediakan koordinat tanpa internet; nama jalan memerlukan reverse geocoding. Peringatan sekitar menggunakan jarak dari koordinat dan mengecualikan laporan berstatus selesai.
 
 ## Tampilan dan media
 

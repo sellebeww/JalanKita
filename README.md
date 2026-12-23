@@ -22,18 +22,21 @@ Screenshot dari emulator Android 10 dengan akun uji baru, 23 Desember 2026; liha
 
 *Ilustrasi kategori jalan berlubang. Foto pada laporan diambil langsung oleh pengguna.*
 
-1. **Foto** — ambil gambar kerusakan yang terlihat jelas.
-2. **Tandai** — pilih kategori dan lokasi, lalu tambahkan keterangan.
-3. **Kirim & pantau** — simpan laporan, lihat status pengiriman dan tindak lanjutnya.
+1. **Foto**: ambil gambar kerusakan yang terlihat jelas.
+2. **Tandai**: pilih kategori dan lokasi, lalu tambahkan keterangan.
+3. **Kirim & pantau**: simpan laporan, lihat status pengiriman dan tindak lanjutnya.
 
 ## Fitur utama
 
-- **Tetap bisa melapor saat offline** — laporan dan foto tersimpan secara lokal.
-- **Peta & peringatan sekitar** — temukan laporan kerusakan di dekat lokasi Anda.
-- **Status yang jelas** — bedakan laporan menunggu sinkronisasi dengan laporan sedang ditangani.
-- **Panduan visual** — kenali jalan berlubang, retak, genangan, dan kategori lainnya.
-- **Rekam jejak pelapor** — lihat kontribusi dan laporan yang sudah ditinjau.
-- **Tema terang & gelap** — tampilan mengikuti preferensi pengguna.
+- **Tetap bisa melapor saat offline**: laporan dan foto tersimpan secara lokal.
+- **Peta & peringatan sekitar**: temukan laporan kerusakan di dekat lokasi Anda.
+- **Status yang jelas**: bedakan laporan menunggu sinkronisasi dengan laporan sedang ditangani.
+- **Panduan visual**: kenali jalan berlubang, retak, genangan, dan kategori lainnya.
+- **Rekam jejak pelapor**: lihat kontribusi dan laporan yang sudah ditinjau.
+- **Cari riwayat**: temukan laporan lewat kategori, nama jalan, atau isi keterangan.
+- **Bagikan & buka di peta**: kirim ringkasan laporan beserta tautan lokasinya, atau buka titiknya di aplikasi peta.
+- **Hapus laporan yang belum terkirim**: batalkan laporan yang keliru sebelum sampai ke server.
+- **Tema terang & gelap**: tampilan mengikuti preferensi pengguna.
 
 ## Coba aplikasinya
 
