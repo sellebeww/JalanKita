@@ -20,8 +20,12 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import org.umn.jalankita.ui.navigation.Routes
 
@@ -51,6 +55,9 @@ val bottomNavDestinations = listOf(
     BottomNavDestination(Routes.PROFILE, "Profil", Icons.Outlined.Person, Icons.Rounded.Person),
 )
 
+/** Five tabs leave about 65 dp per label on a 360 dp screen; larger text would split "Notifikasi". */
+private const val MAX_LABEL_FONT_SCALE = 1.25f
+
 @Composable
 fun BottomNavigationBar(
     currentRoute: String?,
@@ -58,6 +65,8 @@ fun BottomNavigationBar(
     unreadNotifications: Int = 0,
     modifier: Modifier = Modifier,
 ) {
+    val density = LocalDensity.current
+    val labelDensity = Density(density.density, density.fontScale.coerceAtMost(MAX_LABEL_FONT_SCALE))
     NavigationBar(
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
@@ -82,7 +91,16 @@ fun BottomNavigationBar(
                         Icon(icon, contentDescription = destination.label)
                     }
                 },
-                label = { Text(destination.label, style = MaterialTheme.typography.labelSmall) },
+                label = {
+                    CompositionLocalProvider(LocalDensity provides labelDensity) {
+                        Text(
+                            text = destination.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                },
                 alwaysShowLabel = true,
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
