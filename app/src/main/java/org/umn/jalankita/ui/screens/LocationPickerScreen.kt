@@ -36,6 +36,9 @@ import org.umn.jalankita.util.asCoordinate
 private const val FALLBACK_LATITUDE = -6.2088
 private const val FALLBACK_LONGITUDE = 106.8456
 
+private val LATITUDE_RANGE = -90.0..90.0
+private val LONGITUDE_RANGE = -180.0..180.0
+
 @Composable
 fun LocationPickerScreen(
     initialLatitude: Double?,
@@ -122,7 +125,7 @@ fun LocationPickerScreen(
                     CoordinateField(
                         label = "Latitude",
                         value = latitude,
-                        range = -90.0..90.0,
+                        range = LATITUDE_RANGE,
                         onValueChange = { latitude = it },
                         modifier = Modifier.weight(1f),
                     )
@@ -130,7 +133,7 @@ fun LocationPickerScreen(
                     CoordinateField(
                         label = "Longitude",
                         value = longitude,
-                        range = -180.0..180.0,
+                        range = LONGITUDE_RANGE,
                         onValueChange = { longitude = it },
                         modifier = Modifier.weight(1f),
                     )
@@ -142,6 +145,7 @@ fun LocationPickerScreen(
                 text = "Gunakan Lokasi Ini",
                 onClick = { onConfirm(latitude, longitude) },
                 icon = Icons.Outlined.PinDrop,
+                enabled = latitude in LATITUDE_RANGE && longitude in LONGITUDE_RANGE,
                 modifier = Modifier.padding(
                     horizontal = Dimens.screenPadding,
                     vertical = Spacing.md,
@@ -165,10 +169,11 @@ private fun CoordinateField(
         value = text,
         onValueChange = { input ->
             text = input
-            input.toDoubleOrNull()?.takeIf { it in range }?.let(onValueChange)
+            // NaN is in no range, so unreadable input disables confirm instead of keeping the old value.
+            onValueChange(input.toDoubleOrNull() ?: Double.NaN)
         },
         label = label,
-        errorText = if (invalid) "Di luar rentang ${'$'}{range.start}..${'$'}{range.endInclusive}" else null,
+        errorText = if (invalid) "Isi angka ${range.start.toInt()} sampai ${range.endInclusive.toInt()}" else null,
         keyboardType = KeyboardType.Decimal,
         modifier = modifier,
     )
