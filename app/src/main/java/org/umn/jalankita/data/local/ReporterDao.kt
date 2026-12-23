@@ -25,6 +25,7 @@ interface ReporterDao {
      *
      * Counts are recomputed from the local rows rather than incremented, so a
      * status change pulled from the server can never make them drift.
+     * COUNT, not SUM: SUM over no rows is NULL, which crashed accounts without reports.
      */
     @Query(
         """
@@ -36,9 +37,9 @@ interface ReporterDao {
             :name,
             COALESCE((SELECT joinedAt FROM reporters WHERE id = :reporterId), :now),
             COUNT(*),
-            SUM(CASE WHEN reportStatus IN ('VERIFIED', 'IN_PROGRESS', 'COMPLETED') THEN 1 ELSE 0 END),
-            SUM(CASE WHEN reportStatus = 'COMPLETED' THEN 1 ELSE 0 END),
-            SUM(CASE WHEN reportStatus = 'NEEDS_INFO' THEN 1 ELSE 0 END)
+            COUNT(CASE WHEN reportStatus IN ('VERIFIED', 'IN_PROGRESS', 'COMPLETED') THEN 1 END),
+            COUNT(CASE WHEN reportStatus = 'COMPLETED' THEN 1 END),
+            COUNT(CASE WHEN reportStatus = 'NEEDS_INFO' THEN 1 END)
         FROM reports
         WHERE userId = :reporterId
         """,

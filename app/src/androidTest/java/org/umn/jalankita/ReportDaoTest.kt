@@ -141,4 +141,34 @@ class ReportDaoTest {
         dao.insertReport(report("b", SyncStatus.SYNCED))
         assertEquals(1, dao.observeUnsyncedCount(userId).first())
     }
+
+    @Test
+    fun reporterCardIsCreatedForUserWithoutReports() = runTest {
+        val reporterDao = database.reporterDao()
+
+        reporterDao.refreshFromReports(userId, "Warga", 10)
+
+        val reporter = reporterDao.getReporter(userId)!!
+        assertEquals(0, reporter.totalReports)
+        assertEquals(0, reporter.confirmedReports)
+        assertEquals(0, reporter.completedReports)
+        assertEquals(0, reporter.needsInfoReports)
+    }
+
+    @Test
+    fun reporterCardCountsReportsByStatus() = runTest {
+        val reporterDao = database.reporterDao()
+        dao.insertReport(report("a"))
+        dao.insertReport(report("b").copy(reportStatus = ReportStatus.VERIFIED.id))
+        dao.insertReport(report("c").copy(reportStatus = ReportStatus.COMPLETED.id))
+        dao.insertReport(report("d").copy(reportStatus = ReportStatus.NEEDS_INFO.id))
+
+        reporterDao.refreshFromReports(userId, "Warga", 10)
+
+        val reporter = reporterDao.getReporter(userId)!!
+        assertEquals(4, reporter.totalReports)
+        assertEquals(2, reporter.confirmedReports)
+        assertEquals(1, reporter.completedReports)
+        assertEquals(1, reporter.needsInfoReports)
+    }
 }
