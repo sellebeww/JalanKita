@@ -14,7 +14,7 @@
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/home-light.png" alt="Beranda JalanKita dengan tema terang" width="250"> | <img src="docs/screenshots/home-dark.png" alt="Beranda JalanKita dengan tema gelap" width="250"> | <img src="docs/screenshots/home-large-font.png" alt="Beranda JalanKita dengan ukuran teks 150 persen" width="250"> |
 
-Screenshot aplikasi dari pemeriksaan visual sebelumnya; lihat [catatan verifikasi](docs/VERIFICATION.md).
+Screenshot dari emulator Android 10 dengan akun uji baru, 23 Desember 2026; lihat [catatan verifikasi](docs/VERIFICATION.md).
 
 ## Satu laporan, langkah menuju jalan lebih aman
 
