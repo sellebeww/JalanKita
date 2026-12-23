@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
@@ -40,7 +41,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,9 +50,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import coil3.compose.AsyncImage
 import org.umn.jalankita.data.location.LocationFailure
 import org.umn.jalankita.model.DamageCategory
@@ -92,7 +96,7 @@ fun NewReportScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
-    var permissionAsked by remember { mutableStateOf(false) }
+    var permissionAsked by rememberSaveable { mutableStateOf(false) }
     val permissionLauncher = rememberLocationPermissionLauncher { granted ->
         permissionAsked = true
         onPermissionResult(granted)
@@ -101,11 +105,17 @@ fun NewReportScreen(
     // Location permission is requested here — when the report actually starts —
     // and never at app startup.
     LaunchedEffect(Unit) {
-        if (context.hasAnyLocationPermission()) {
-            onPermissionResult(true)
-        } else {
+        if (draft.location == null && !permissionAsked && !context.hasAnyLocationPermission()) {
             permissionLauncher.launch(LOCATION_PERMISSIONS)
         }
+    }
+
+    // Also covers returning from the system settings. A location already in the draft
+    // is kept: this runs again after the camera and after picking a point by hand.
+    val hasLocation by rememberUpdatedState(draft.location != null)
+    LifecycleResumeEffect(Unit) {
+        if (!hasLocation && context.hasAnyLocationPermission()) onPermissionResult(true)
+        onPauseOrDispose { }
     }
 
     Scaffold(
@@ -391,7 +401,7 @@ private fun CategoryTile(
                 },
                 shape = MaterialTheme.shapes.small,
             )
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(Spacing.sm),
     ) {
         DamageIllustration(
@@ -448,7 +458,7 @@ private fun LocationSection(
             }
             Text(
                 text = draft.streetName?.takeIf { it.isNotBlank() }
-                    ?: "Tersimpan berdasarkan koordinat GPS.",
+                    ?: "Tersimpan berdasarkan koordinat.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

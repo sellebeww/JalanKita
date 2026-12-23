@@ -35,6 +35,14 @@ enum class HistoryFilter(val label: String) {
     }
 }
 
+/** Free-text search over what the report card shows, plus the description. */
+fun Report.matchesQuery(query: String): Boolean {
+    val needle = query.trim()
+    return needle.isEmpty() ||
+        listOfNotNull(category.label, streetName, description, reportStatus.label)
+            .any { it.contains(needle, ignoreCase = true) }
+}
+
 data class HistoryUiState(
     val reports: List<Report> = emptyList(),
     val filter: HistoryFilter = HistoryFilter.ALL,
@@ -44,9 +52,6 @@ data class HistoryUiState(
     val isLoading: Boolean = true,
 ) {
     val visibleReports: List<Report> get() = reports.filter(filter::matches)
-
-    /** True only when the account has reports but none match the active filter. */
-    val isFilteredEmpty: Boolean get() = reports.isNotEmpty() && visibleReports.isEmpty()
 }
 
 class HistoryViewModel(

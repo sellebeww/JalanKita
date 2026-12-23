@@ -28,7 +28,7 @@ import org.umn.jalankita.ui.theme.StatusOrange
 fun OfflineBanner(
     visible: Boolean,
     modifier: Modifier = Modifier,
-    text: String = "Mode offline — laporan tersimpan di perangkat dan dikirim otomatis nanti.",
+    text: String = "Mode offline. Laporan tetap tersimpan di perangkat.",
 ) {
     AnimatedVisibility(
         visible = visible,
@@ -81,7 +81,7 @@ fun LocalStorageBanner(modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.size(Spacing.md))
             Text(
-                text = "Penyimpanan lokal — akun dan laporan " +
+                text = "Penyimpanan lokal: akun dan laporan " +
                     "tersimpan di perangkat ini. Pengiriman memerlukan koneksi Supabase.",
                 style = MaterialTheme.typography.bodySmall,
             )

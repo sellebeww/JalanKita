@@ -305,8 +305,12 @@ class AuthViewModel(
         _forgotPassword.value = ForgotPasswordUiState()
     }
 
-    fun updateDisplayName(name: String) {
-        viewModelScope.launch { authRepository.updateDisplayName(name) }
+    fun updateDisplayName(name: String, onError: (String) -> Unit) {
+        viewModelScope.launch {
+            authRepository.updateDisplayName(name).onFailure {
+                onError(it.toUserMessage("Nama gagal disimpan. Silakan coba lagi."))
+            }
+        }
     }
 
     fun signOut() {

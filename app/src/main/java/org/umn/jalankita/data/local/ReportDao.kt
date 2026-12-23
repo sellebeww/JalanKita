@@ -21,8 +21,9 @@ interface ReportDao {
     @Update
     suspend fun updateReport(report: ReportEntity)
 
-    @Query("DELETE FROM reports WHERE id = :reportId")
-    suspend fun deleteReport(reportId: String)
+    /** Only a report the server does not have may go; returns the number of rows removed. */
+    @Query("DELETE FROM reports WHERE id = :reportId AND syncStatus NOT IN ('SYNCED', 'SYNCING')")
+    suspend fun deleteUnsent(reportId: String): Int
 
     @Query("SELECT * FROM reports WHERE id = :reportId")
     suspend fun getReportById(reportId: String): ReportEntity?
@@ -30,15 +31,21 @@ interface ReportDao {
     @Query("SELECT * FROM reports WHERE userId = :userId ORDER BY createdAt DESC")
     suspend fun getReportsByUser(userId: String): List<ReportEntity>
 
-    /** Drives the sync worker. SYNCING is included so a killed worker can resume. */
+    /**
+     * Drives the sync worker. SYNCING is included so a killed worker can resume.
+     *
+     * Per user: the server rejects rows sent with someone else's session, so a
+     * second account on this phone must not push the first one's reports.
+     */
     @Query(
         """
         SELECT * FROM reports
-        WHERE syncStatus IN (:pendingStatuses)
+        WHERE userId = :userId AND syncStatus IN (:pendingStatuses)
         ORDER BY createdAt ASC
         """,
     )
     suspend fun getPendingSyncReports(
+        userId: String,
         pendingStatuses: List<String> = listOf(
             SyncStatus.PENDING_SYNC.id,
             SyncStatus.SYNCING.id,

@@ -11,7 +11,9 @@ import org.umn.jalankita.model.ReportStatus
 import org.umn.jalankita.model.SyncStatus
 import org.umn.jalankita.util.asRelativeTime
 import org.umn.jalankita.viewmodel.HistoryFilter
+import org.umn.jalankita.util.shareText
 import org.umn.jalankita.viewmodel.PasswordStrength
+import org.umn.jalankita.viewmodel.matchesQuery
 import java.util.concurrent.TimeUnit
 
 /**
@@ -74,6 +76,26 @@ class PresentationLogicTest {
     @Test
     fun `the all filter keeps every report`() {
         assertEquals(sample.size, sample.count(HistoryFilter.ALL::matches))
+    }
+
+    @Test
+    fun `search covers category, street and description, ignoring case`() {
+        val report = sample.first().copy(streetName = "Jl. Boulevard", description = "Dekat halte")
+        listOf("", "  ", "berlubang", "BOULEVARD", " halte ").forEach {
+            assertTrue("should match '$it'", report.matchesQuery(it))
+        }
+        assertFalse(report.matchesQuery("genangan"))
+        assertFalse(sample.first().matchesQuery("halte"))
+    }
+
+    @Test
+    fun `shared text carries the map link but not the reporter`() {
+        val text = sample.first().copy(reporterName = "Vassel").shareText()
+        assertTrue(text.contains("Jalan Berlubang"))
+        assertTrue(text.contains("query=-6.256800,106.618000"))
+        assertFalse(text.contains("Vassel"))
+        // Nothing to say about a missing street or description.
+        assertFalse(text.contains("Lokasi:") || text.contains("Keterangan:"))
     }
 
     @Test

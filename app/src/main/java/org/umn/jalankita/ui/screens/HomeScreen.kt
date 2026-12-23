@@ -77,6 +77,7 @@ import java.time.LocalTime
 @Composable
 fun HomeScreen(
     state: HomeUiState,
+    canSync: Boolean,
     isMapsConfigured: Boolean,
     onNewReport: () -> Unit,
     onOpenNotifications: () -> Unit,
@@ -160,7 +161,7 @@ fun HomeScreen(
                     }
                 }
 
-                if (state.unsyncedCount > 0) {
+                if (canSync && state.unsyncedCount > 0) {
                     item {
                         PendingSyncCard(
                             count = state.unsyncedCount,

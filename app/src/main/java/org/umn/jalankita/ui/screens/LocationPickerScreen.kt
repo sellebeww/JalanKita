@@ -19,7 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -47,15 +47,19 @@ fun LocationPickerScreen(
     onConfirm: (Double, Double) -> Unit,
     onBack: () -> Unit,
 ) {
-    var latitude by remember { mutableStateOf(initialLatitude ?: FALLBACK_LATITUDE) }
-    var longitude by remember { mutableStateOf(initialLongitude ?: FALLBACK_LONGITUDE) }
+    var latitude by rememberSaveable { mutableStateOf(initialLatitude ?: FALLBACK_LATITUDE) }
+    var longitude by rememberSaveable { mutableStateOf(initialLongitude ?: FALLBACK_LONGITUDE) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             AppTopBar(
                 title = "Pilih Lokasi",
-                subtitle = "Tempatkan penanda pada titik kerusakan",
+                subtitle = if (isMapsConfigured) {
+                    "Tempatkan penanda pada titik kerusakan"
+                } else {
+                    "Isi koordinat titik kerusakan"
+                },
                 onBack = onBack,
             )
         },
@@ -106,19 +110,13 @@ fun LocationPickerScreen(
                 // No Maps key: fall back to entering coordinates so the user is not
                 // stuck when GPS also fails.
                 MapUnavailablePlaceholder(
+                    message = "Peta belum tersedia pada versi ini. Masukkan koordinat " +
+                        "lokasi kerusakan secara manual.",
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(Dimens.mapDetail)
                         .padding(Dimens.screenPadding),
                 )
-                Text(
-                    text = "Peta belum aktif pada build ini. Masukkan koordinat lokasi " +
-                        "kerusakan secara manual.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = Dimens.screenPadding),
-                )
-                Spacer(Modifier.height(Spacing.md))
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.screenPadding),
                 ) {
@@ -163,11 +161,13 @@ private fun CoordinateField(
     onValueChange: (Double) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var text by remember { mutableStateOf(value.asCoordinate()) }
+    var text by rememberSaveable { mutableStateOf(value.asCoordinate()) }
     val invalid = text.toDoubleOrNull()?.let { it !in range } ?: true
     AppTextField(
         value = text,
-        onValueChange = { input ->
+        onValueChange = { typed ->
+            // Indonesian keyboards offer a decimal comma.
+            val input = typed.replace(',', '.')
             text = input
             // NaN is in no range, so unreadable input disables confirm instead of keeping the old value.
             onValueChange(input.toDoubleOrNull() ?: Double.NaN)

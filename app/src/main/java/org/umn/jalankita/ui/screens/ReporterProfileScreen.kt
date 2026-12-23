@@ -215,7 +215,7 @@ private fun TrustCard(profile: ReporterProfile) {
             Spacer(Modifier.height(Spacing.lg))
             Text(
                 text = "Skor muncul setelah minimal 3 laporan ditinjau petugas. " +
-                    "Sampai saat itu, nilai laporan dari isinya — bukan dari skor.",
+                    "Sampai saat itu, nilai laporan dari isinya, bukan dari skor.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

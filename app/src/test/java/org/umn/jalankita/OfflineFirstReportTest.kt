@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.umn.jalankita.data.repository.ReportRepository
@@ -147,10 +148,40 @@ class OfflineFirstReportTest {
 
         dao.markSyncFailure(reportId, SyncStatus.FAILED.id, "boom", System.currentTimeMillis())
 
-        val pending = repo.getPendingSyncReports()
+        val pending = repo.getPendingSyncReports(userId)
         assertEquals(1, pending.size)
         assertEquals(SyncStatus.FAILED, pending.single().syncStatus)
         assertEquals(1, pending.single().syncAttempts)
+        // Another account on this phone must not upload it.
+        assertTrue(repo.getPendingSyncReports("user-2").isEmpty())
+    }
+
+    @Test
+    fun `only an unsent report can be deleted, and its notifications go with it`() = runTest {
+        val dao = FakeReportDao()
+        val notifications = FakeNotificationDao()
+        val repo = ReportRepository(dao, notifications, FakeConnectivityMonitor(false), RecordingSyncTrigger())
+        repo.submitSample()
+        val report = repo.getReport(reportId)!!
+
+        dao.updateSyncStatus(reportId, SyncStatus.SYNCED.id, 1)
+        assertFalse(repo.deleteUnsentReport(report))
+        assertNotNull(dao.getReportById(reportId))
+
+        dao.updateSyncStatus(reportId, SyncStatus.PENDING_SYNC.id, 2)
+        assertTrue(repo.deleteUnsentReport(report))
+        assertNull(dao.getReportById(reportId))
+        assertTrue(notifications.rows.value.isEmpty())
+    }
+
+    @Test
+    fun `retry uploads directly instead of waiting for a queued pass`() = runTest {
+        val (repo, _, trigger) = repository(online = true, syncSucceeds = false)
+        repo.submitSample()
+
+        repo.retrySync(reportId)
+
+        assertEquals(listOf(reportId, reportId), trigger.syncNowCalls)
     }
 
     @Test

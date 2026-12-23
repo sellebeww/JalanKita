@@ -75,8 +75,8 @@ open class ReportRepository(
     suspend fun getReports(userId: String): List<Report> =
         reportDao.getReportsByUser(userId).map { it.toDomain() }
 
-    suspend fun getPendingSyncReports(): List<Report> =
-        reportDao.getPendingSyncReports().map { it.toDomain() }
+    suspend fun getPendingSyncReports(userId: String): List<Report> =
+        reportDao.getPendingSyncReports(userId).map { it.toDomain() }
 
     // --- Writing ---
 
@@ -143,7 +143,11 @@ open class ReportRepository(
             addNotification(
                 userId = userId,
                 title = "Laporan tersimpan di perangkat",
-                message = "Laporan ${category.label} akan dikirim otomatis saat koneksi tersedia.",
+                message = if (syncTrigger === NoOpSyncTrigger) {
+                    "Laporan ${category.label} tersimpan di perangkat ini."
+                } else {
+                    "Laporan ${category.label} akan dikirim otomatis saat koneksi tersedia."
+                },
                 reportId = reportId,
             )
         }
@@ -158,7 +162,25 @@ open class ReportRepository(
     suspend fun reportsMissingStreetName(userId: String): List<Report> =
         reportDao.getReportsWithoutStreetName(userId).map { it.toDomain() }
 
-    fun requestSync() = syncTrigger.requestSync()
+    /**
+     * "Kirim Sekarang". Uploads directly as well as queueing: a queued pass that is
+     * already backing off after a failure would ignore the request for hours.
+     */
+    suspend fun retrySync(reportId: String) {
+        syncTrigger.requestSync()
+        syncTrigger.syncNow(reportId)
+    }
+
+    /**
+     * Removes a report that never reached the server, with its notifications.
+     * Returns false when it was already sent, or is being sent right now.
+     */
+    suspend fun deleteUnsentReport(report: Report): Boolean {
+        if (reportDao.deleteUnsent(report.id) == 0) return false
+        notificationDao.deleteForReport(report.id)
+        report.reporterName?.let { refreshReporterStats(report.userId, it) }
+        return true
+    }
 
     // --- Notifications ---
 

@@ -24,7 +24,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        pendingReportId = intent?.reportIdExtra()
+        // On rotation the same intent comes back; it was already handled.
+        if (savedInstanceState == null) pendingReportId = intent?.reportIdExtra()
         val container = (application as JalanKitaApp).container
 
         setContent {

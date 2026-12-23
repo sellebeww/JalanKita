@@ -22,8 +22,10 @@ import org.umn.jalankita.data.repository.ReportSyncTrigger
 import org.umn.jalankita.data.repository.SupabaseAuthRepository
 import org.umn.jalankita.data.worker.ReportSyncEngine
 import org.umn.jalankita.data.worker.SyncReportsWorker
+import org.umn.jalankita.data.worker.SyncSummary
 import org.umn.jalankita.data.worker.WorkManagerSyncTrigger
 import org.umn.jalankita.model.AuthState
+import org.umn.jalankita.model.UserProfile
 import org.umn.jalankita.util.NetworkMonitor
 import org.umn.jalankita.util.NotificationPresenter
 
@@ -130,12 +132,21 @@ class AppContainer(private val context: Context) {
         }
     }
 
+    /** One full pass for [user]: send what is pending, then fetch what changed. */
+    suspend fun syncAccount(user: UserProfile): SyncSummary {
+        val engine = syncEngine ?: return SyncSummary()
+        val summary = engine.syncAll(user.id)
+        runCatching { engine.pullRemoteStatuses(user.id) }
+        runCatching { engine.resolveMissingStreetNames(user.id) }
+        // Pulled statuses change the user's own track record.
+        reportRepository.refreshReporterStats(user.id, user.name)
+        return summary
+    }
+
     fun requestManualSync() {
-        val engine = syncEngine ?: return
+        if (syncEngine == null) return
+        val user = authRepository.currentUser ?: return
         SyncReportsWorker.enqueueOnce(context)
-        applicationScope.launch {
-            engine.syncAll()
-            authRepository.currentUser?.id?.let { runCatching { engine.pullRemoteStatuses(it) } }
-        }
+        applicationScope.launch { syncAccount(user) }
     }
 }

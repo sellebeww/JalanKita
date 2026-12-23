@@ -11,7 +11,10 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import org.umn.jalankita.JalanKitaApp
+import org.umn.jalankita.model.AuthState
 import java.util.concurrent.TimeUnit
 
 /**
@@ -25,14 +28,16 @@ class SyncReportsWorker(
 
     override suspend fun doWork(): Result {
         val container = (applicationContext as? JalanKitaApp)?.container ?: return Result.success()
-        val engine = container.syncEngine ?: return Result.success()
+        if (container.syncEngine == null) return Result.success()
 
-        val summary = engine.syncAll()
+        // In a process started just for this job the session is still loading.
+        val auth = withTimeoutOrNull(SESSION_TIMEOUT_MILLIS) {
+            container.authRepository.authState.first { it !is AuthState.Unknown }
+        } ?: return Result.retry()
+        // Signing in queues a new pass, so there is nothing to wait for here.
+        val user = (auth as? AuthState.SignedIn)?.user ?: return Result.success()
 
-        container.authRepository.currentUser?.id?.let { userId ->
-            runCatching { engine.pullRemoteStatuses(userId) }
-            runCatching { engine.resolveMissingStreetNames(userId) }
-        }
+        val summary = container.syncAccount(user)
 
         // Nothing is ever dropped: unfinished reports simply come back next run.
         return if (summary.shouldRetry) Result.retry() else Result.success()
@@ -41,6 +46,8 @@ class SyncReportsWorker(
     companion object {
         const val UNIQUE_WORK_NAME = "jalankita-sync-reports"
         const val PERIODIC_WORK_NAME = "jalankita-sync-reports-periodic"
+
+        private const val SESSION_TIMEOUT_MILLIS = 30_000L
 
         private val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)

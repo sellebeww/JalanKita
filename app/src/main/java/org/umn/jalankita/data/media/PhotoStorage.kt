@@ -19,7 +19,12 @@ class PhotoStorage(private val context: Context) {
     private val directory: File
         get() = File(context.filesDir, DIRECTORY_NAME).apply { if (!exists()) mkdirs() }
 
-    fun fileFor(reportId: String): File = File(directory, "$reportId.jpg")
+    /**
+     * Every capture gets its own file. Reusing one name let a discarded retake
+     * destroy the photo already in the draft, and the image cache show the old one.
+     */
+    private fun newFileFor(reportId: String): File =
+        File(directory, "$reportId-${System.currentTimeMillis()}.jpg")
 
     fun exists(path: String?): Boolean =
         path != null && File(path).let { it.exists() && it.length() > 0 }
@@ -47,7 +52,7 @@ class PhotoStorage(private val context: Context) {
             val upright = decoded.rotated(rotationDegrees)
             val scaled = upright.scaledToFit(MAX_DIMENSION)
 
-            val target = fileFor(reportId)
+            val target = newFileFor(reportId)
             FileOutputStream(target).use { out ->
                 scaled.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
             }

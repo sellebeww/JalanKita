@@ -120,10 +120,14 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.height(Spacing.md))
                 SecondaryButton(
-                    text = if (state.isOnline) "Sinkronkan Sekarang" else "Menunggu Koneksi",
+                    text = when {
+                        state.isLocalOnly -> "Server Belum Terhubung"
+                        state.isOnline -> "Sinkronkan Sekarang"
+                        else -> "Menunggu Koneksi"
+                    },
                     onClick = onSyncNow,
                     icon = Icons.Outlined.CloudSync,
-                    enabled = !state.isLocalOnly && state.isOnline && state.unsyncedCount > 0,
+                    enabled = !state.isLocalOnly && state.isOnline,
                 )
             }
 

@@ -27,6 +27,9 @@ interface NotificationDao {
     @Query("UPDATE notifications SET isRead = 1 WHERE userId = :userId")
     suspend fun markAllAsRead(userId: String)
 
+    @Query("DELETE FROM notifications WHERE reportId = :reportId")
+    suspend fun deleteForReport(reportId: String)
+
     @Query("DELETE FROM notifications WHERE userId = :userId")
     suspend fun clearForUser(userId: String)
 }

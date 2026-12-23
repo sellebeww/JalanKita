@@ -90,8 +90,20 @@ class ReportDaoTest {
         dao.insertReport(report("c", SyncStatus.FAILED, createdAt = 3))
         dao.insertReport(report("d", SyncStatus.SYNCED, createdAt = 4))
 
-        val pending = dao.getPendingSyncReports()
+        dao.insertReport(report("e").copy(userId = "user-2"))
+
+        val pending = dao.getPendingSyncReports(userId)
         assertEquals(listOf("a", "b", "c"), pending.map { it.id })
+    }
+
+    @Test
+    fun onlyUnsentReportsCanBeDeleted() = runTest {
+        SyncStatus.entries.forEach { dao.insertReport(report(it.id, it)) }
+
+        val deleted = SyncStatus.entries.filter { dao.deleteUnsent(it.id) == 1 }
+
+        assertEquals(listOf(SyncStatus.PENDING_SYNC, SyncStatus.FAILED), deleted)
+        assertEquals(2, dao.getReportsByUser(userId).size)
     }
 
     @Test

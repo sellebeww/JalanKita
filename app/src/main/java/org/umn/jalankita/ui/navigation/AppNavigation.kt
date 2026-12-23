@@ -1,5 +1,6 @@
 package org.umn.jalankita.ui.navigation
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -12,12 +13,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.NavBackStackEntry
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
@@ -62,6 +63,7 @@ fun AppNavigation(
     navController: NavHostController = rememberNavController(),
 ) {
     val container = LocalAppContainer.current
+    val context = LocalContext.current
 
     // Auth and Home live above the NavHost: the bottom bar badge and the greeting
     // must stay consistent across tab switches.
@@ -79,16 +81,24 @@ fun AppNavigation(
     val authState by authViewModel.authState.collectAsStateWithLifecycle()
     val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
 
-    // A notification tap lands here; wait for the session before deep-linking.
-    LaunchedEffect(pendingReportId, authState) {
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    val insideApp = currentRoute != null && currentRoute !in Routes.signedOutRoutes
+
+    // A notification tap lands here. Waiting until Home is up matters: entering Home
+    // clears the back stack and would take the report with it.
+    LaunchedEffect(pendingReportId, authState, insideApp) {
         val reportId = pendingReportId ?: return@LaunchedEffect
-        if (authState !is AuthState.SignedIn) return@LaunchedEffect
+        if (authState !is AuthState.SignedIn || !insideApp) return@LaunchedEffect
         navController.navigate(Routes.reportDetail(reportId))
         onPendingReportHandled()
     }
 
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.route
+    // The session decides: signing out or losing it always leads back to login.
+    LaunchedEffect(authState, insideApp) {
+        if (authState is AuthState.SignedOut && insideApp) navController.navigateAsRoot(Routes.LOGIN)
+    }
+
     val showBottomBar = currentRoute in Routes.bottomBarRoutes
 
     Scaffold(
@@ -170,6 +180,7 @@ fun AppNavigation(
                 composable(Routes.HOME) {
                     HomeScreen(
                         state = homeState,
+                        canSync = container.isSupabaseConfigured,
                         isMapsConfigured = container.isMapsConfigured,
                         onNewReport = { navController.navigate(Routes.REPORT_FLOW) },
                         onOpenNotifications = { navController.switchTab(Routes.NOTIFICATIONS) },
@@ -200,6 +211,7 @@ fun AppNavigation(
                     val state by historyViewModel.uiState.collectAsStateWithLifecycle()
                     ReportHistoryScreen(
                         state = state,
+                        canSync = container.isSupabaseConfigured,
                         onReportClick = { navController.navigate(Routes.reportDetail(it)) },
                         onNewReport = { navController.navigate(Routes.REPORT_FLOW) },
                         onFilterChange = historyViewModel::setFilter,
@@ -231,7 +243,11 @@ fun AppNavigation(
                     val state by profileViewModel.uiState.collectAsStateWithLifecycle()
                     ProfileScreen(
                         state = state,
-                        onUpdateName = authViewModel::updateDisplayName,
+                        onUpdateName = { name ->
+                            authViewModel.updateDisplayName(name) {
+                                Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+                            }
+                        },
                         onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                         onOpenGuide = { navController.navigate(Routes.DAMAGE_GUIDE) },
                         onOpenPublicProfile = {
@@ -240,10 +256,7 @@ fun AppNavigation(
                             }
                         },
                         onNewReport = { navController.navigate(Routes.REPORT_FLOW) },
-                        onSignOut = {
-                            authViewModel.signOut()
-                            navController.navigateAsRoot(Routes.LOGIN)
-                        },
+                        onSignOut = authViewModel::signOut,
                     )
                 }
 
@@ -294,10 +307,7 @@ fun AppNavigation(
                                     navController.navigate(Routes.CONFIRM_REPORT)
                                 }
                             },
-                            onBack = {
-                                viewModel.discardDraft()
-                                navController.popBackStack()
-                            },
+                            onBack = { navController.popBackStack() },
                         )
                     }
 
@@ -345,6 +355,7 @@ fun AppNavigation(
 
                         ConfirmReportScreen(
                             draft = draft,
+                            canSync = container.isSupabaseConfigured,
                             onEdit = { navController.popBackStack() },
                             onSubmit = viewModel::submit,
                             onBack = { navController.popBackStack() },
@@ -360,6 +371,7 @@ fun AppNavigation(
                 ) { entry ->
                     ReportSuccessScreen(
                         synced = entry.arguments?.getBoolean(Routes.ARG_SUCCESS_SYNCED) ?: false,
+                        canSync = container.isSupabaseConfigured,
                         onViewReports = {
                             navController.navigate(Routes.HISTORY) {
                                 popUpTo(Routes.HOME)
@@ -375,13 +387,21 @@ fun AppNavigation(
                 composable(Routes.REPORT_DETAIL) { entry ->
                     val reportId = entry.arguments?.getString(Routes.ARG_REPORT_ID).orEmpty()
                     val detailViewModel: ReportDetailViewModel = appViewModel(key = reportId) {
-                        ReportDetailViewModel(it.reportRepository, reportId, it.networkMonitor)
+                        ReportDetailViewModel(
+                            reportRepository = it.reportRepository,
+                            photoStorage = it.photoStorage,
+                            reportId = reportId,
+                            networkMonitor = it.networkMonitor,
+                            currentUserId = it.authRepository.currentUser?.id,
+                            canSync = it.isSupabaseConfigured,
+                        )
                     }
                     val state by detailViewModel.uiState.collectAsStateWithLifecycle()
                     ReportDetailScreen(
                         state = state,
                         isMapsConfigured = container.isMapsConfigured,
                         onRetrySync = detailViewModel::retrySync,
+                        onDelete = { detailViewModel.delete { navController.popBackStack() } },
                         onReporterClick = { navController.navigate(Routes.reporterProfile(it)) },
                         onBack = { navController.popBackStack() },
                     )
@@ -437,10 +457,15 @@ private fun RedirectWhenSignedIn(authState: AuthState, onAuthenticated: () -> Un
     }
 }
 
-/** Replaces the whole back stack — used when crossing the auth boundary. */
+/**
+ * Replaces the whole back stack — used when crossing the auth boundary.
+ *
+ * It pops the graph itself: the start destination (splash) is long gone by then, and
+ * popping to a missing entry does nothing.
+ */
 fun NavHostController.navigateAsRoot(route: String) {
     navigate(route) {
-        popUpTo(graph.findStartDestination().id) { inclusive = true }
+        popUpTo(graph.id) { inclusive = true }
         launchSingleTop = true
     }
 }

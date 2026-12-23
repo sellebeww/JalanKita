@@ -52,6 +52,7 @@ import org.umn.jalankita.ui.theme.StatusOrange
 @Composable
 fun ReportSuccessScreen(
     synced: Boolean,
+    canSync: Boolean,
     onViewReports: () -> Unit,
     onBackToHome: () -> Unit,
 ) {
@@ -115,11 +116,12 @@ fun ReportSuccessScreen(
 
             Spacer(Modifier.height(Spacing.sm))
             Text(
-                text = if (synced) {
-                    "Laporan Anda sudah sampai di server dan menunggu verifikasi petugas."
-                } else {
-                    "Laporan Anda tersimpan di perangkat dan akan otomatis dikirim " +
+                text = when {
+                    synced -> "Laporan Anda sudah sampai di server dan menunggu verifikasi petugas."
+                    canSync -> "Laporan Anda tersimpan di perangkat dan akan otomatis dikirim " +
                         "saat internet tersedia."
+                    else -> "Laporan Anda tersimpan di perangkat ini. Bagikan dari halaman " +
+                        "detail bila ingin meneruskannya ke petugas."
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -127,21 +129,23 @@ fun ReportSuccessScreen(
                 modifier = Modifier.widthIn(max = 340.dp),
             )
 
-            Spacer(Modifier.height(Spacing.xxl))
-            AppCard(modifier = Modifier.widthIn(max = 420.dp)) {
-                Text(
-                    text = "Apa yang terjadi selanjutnya?",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(Spacing.xs))
-                Text(
-                    text = "Petugas memverifikasi laporan, lalu statusnya berubah menjadi " +
-                        "Sedang Ditangani dan Selesai. Anda akan menerima notifikasi " +
-                        "pada setiap perubahan.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            if (canSync) {
+                Spacer(Modifier.height(Spacing.xxl))
+                AppCard(modifier = Modifier.widthIn(max = 420.dp)) {
+                    Text(
+                        text = "Apa yang terjadi selanjutnya?",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(Spacing.xs))
+                    Text(
+                        text = "Petugas memverifikasi laporan, lalu statusnya berubah menjadi " +
+                            "Sedang Ditangani dan Selesai. Anda akan menerima notifikasi " +
+                            "pada setiap perubahan.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
 
             Spacer(Modifier.height(Spacing.xxl))

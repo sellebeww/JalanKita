@@ -2,6 +2,7 @@ package org.umn.jalankita.ui.screens
 
 import android.Manifest
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -44,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,8 +56,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.umn.jalankita.data.media.PhotoStorage
 import org.umn.jalankita.ui.theme.Dimens
@@ -66,6 +70,8 @@ import org.umn.jalankita.ui.permissions.rememberSinglePermissionLauncher
 import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
+
+private const val CAPTURE_TIMEOUT_MS = 15_000L
 
 /**
  * CameraX capture with an explicit confirm step, so the user can retake a blurry
@@ -84,8 +90,8 @@ fun CameraScreen(
     val scope = rememberCoroutineScope()
 
     var hasPermission by remember { mutableStateOf(context.hasCameraPermission()) }
-    var permissionRequested by remember { mutableStateOf(false) }
-    var capturedPath by remember { mutableStateOf<String?>(null) }
+    var permissionRequested by rememberSaveable { mutableStateOf(false) }
+    var capturedPath by rememberSaveable { mutableStateOf<String?>(null) }
     var isCapturing by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -98,6 +104,28 @@ fun CameraScreen(
         if (!hasPermission) permissionLauncher.launch(Manifest.permission.CAMERA)
     }
 
+    // CameraX never calls back while a failed camera keeps reopening.
+    LaunchedEffect(isCapturing) {
+        if (isCapturing) {
+            delay(CAPTURE_TIMEOUT_MS)
+            errorMessage = "Kamera tidak merespons. Kembali, lalu buka kamera lagi."
+            isCapturing = false
+        }
+    }
+
+    // The permission may have been granted in the system settings meanwhile.
+    LifecycleResumeEffect(Unit) {
+        hasPermission = context.hasCameraPermission()
+        onPauseOrDispose { }
+    }
+
+    val retake = {
+        photoStorage.delete(capturedPath)
+        capturedPath = null
+    }
+    // Back from the preview returns to the viewfinder; the unused shot is not kept.
+    BackHandler(enabled = capturedPath != null, onBack = retake)
+
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         when {
             !hasPermission -> CameraPermissionRationale(
@@ -109,10 +137,7 @@ fun CameraScreen(
 
             capturedPath != null -> CapturedPreview(
                 path = capturedPath!!,
-                onRetake = {
-                    photoStorage.delete(capturedPath)
-                    capturedPath = null
-                },
+                onRetake = retake,
                 onUse = { onPhotoConfirmed(capturedPath!!) },
             )
 

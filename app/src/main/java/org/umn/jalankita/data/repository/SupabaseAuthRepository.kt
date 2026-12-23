@@ -40,6 +40,9 @@ class SupabaseAuthRepository(
 
     override val isBackedByServer: Boolean = true
 
+    /** "Ingat Saya" is judged once per launch; a later sign-in must not be undone. */
+    private var launchHandled = false
+
     override val passwordResetMode: PasswordResetMode = PasswordResetMode.EMAIL_LINK
 
     init {
@@ -72,15 +75,15 @@ class SupabaseAuthRepository(
 
     override suspend fun restoreSession() {
         runCatching { client.auth.awaitInitialization() }
-        if (_authState.value != AuthState.Unknown) return
+        if (launchHandled) return
+        launchHandled = true
 
         // "Ingat Saya" off means the session is not carried into the next launch.
         if (!sessionStore.rememberMe()) {
-            runCatching { client.auth.signOut() }
-            sessionStore.clearUser()
-            _authState.value = AuthState.SignedOut
+            signOut()
             return
         }
+        if (_authState.value != AuthState.Unknown) return
 
         val cached = sessionStore.readCachedUser()
         _authState.value = cached?.let(AuthState::SignedIn) ?: AuthState.SignedOut
@@ -141,7 +144,8 @@ class SupabaseAuthRepository(
         }.recoverCatching { throw friendlier(it) }
 
     override suspend fun signOut() {
-        runCatching { client.auth.signOut() }
+        // Offline the server call fails; the stored session must go regardless.
+        runCatching { client.auth.signOut() }.onFailure { client.auth.clearSession() }
         sessionStore.clearUser()
         _authState.value = AuthState.SignedOut
     }

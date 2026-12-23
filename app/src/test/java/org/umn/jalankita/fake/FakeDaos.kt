@@ -26,15 +26,24 @@ class FakeReportDao : ReportDao {
 
     override suspend fun updateReport(report: ReportEntity) = mutate { it[report.id] = report }
 
-    override suspend fun deleteReport(reportId: String) = mutate { it.remove(reportId); Unit }
+    override suspend fun deleteUnsent(reportId: String): Int {
+        val status = rows.value[reportId]?.syncStatus
+        if (status == null || status == SyncStatus.SYNCED.id || status == SyncStatus.SYNCING.id) return 0
+        mutate { it.remove(reportId) }
+        return 1
+    }
 
     override suspend fun getReportById(reportId: String): ReportEntity? = rows.value[reportId]
 
     override suspend fun getReportsByUser(userId: String): List<ReportEntity> =
         rows.value.values.filter { it.userId == userId }.sortedByDescending { it.createdAt }
 
-    override suspend fun getPendingSyncReports(pendingStatuses: List<String>): List<ReportEntity> =
-        rows.value.values.filter { it.syncStatus in pendingStatuses }.sortedBy { it.createdAt }
+    override suspend fun getPendingSyncReports(
+        userId: String,
+        pendingStatuses: List<String>,
+    ): List<ReportEntity> =
+        rows.value.values.filter { it.userId == userId && it.syncStatus in pendingStatuses }
+            .sortedBy { it.createdAt }
 
     override fun observeReportsByUser(userId: String): Flow<List<ReportEntity>> =
         rows.map { map -> map.values.filter { it.userId == userId }.sortedByDescending { it.createdAt } }
@@ -132,6 +141,10 @@ class FakeNotificationDao : NotificationDao {
 
     override suspend fun markAllAsRead(userId: String) {
         rows.value = rows.value.map { if (it.userId == userId) it.copy(isRead = true) else it }
+    }
+
+    override suspend fun deleteForReport(reportId: String) {
+        rows.value = rows.value.filterNot { it.reportId == reportId }
     }
 
     override suspend fun clearForUser(userId: String) {

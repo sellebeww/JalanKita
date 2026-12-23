@@ -55,8 +55,16 @@ val bottomNavDestinations = listOf(
     BottomNavDestination(Routes.PROFILE, "Profil", Icons.Outlined.Person, Icons.Rounded.Person),
 )
 
-/** Five tabs leave about 65 dp per label on a 360 dp screen; larger text would split "Notifikasi". */
+/** Tabs and progress steps leave about 65 dp per label; larger text would split a word like "Notifikasi". */
 private const val MAX_LABEL_FONT_SCALE = 1.25f
+
+/** Caps the font scale of short labels in narrow, fixed columns. */
+@Composable
+fun NarrowLabelScale(content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val capped = Density(density.density, density.fontScale.coerceAtMost(MAX_LABEL_FONT_SCALE))
+    CompositionLocalProvider(LocalDensity provides capped, content = content)
+}
 
 @Composable
 fun BottomNavigationBar(
@@ -65,8 +73,6 @@ fun BottomNavigationBar(
     unreadNotifications: Int = 0,
     modifier: Modifier = Modifier,
 ) {
-    val density = LocalDensity.current
-    val labelDensity = Density(density.density, density.fontScale.coerceAtMost(MAX_LABEL_FONT_SCALE))
     NavigationBar(
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
@@ -92,7 +98,7 @@ fun BottomNavigationBar(
                     }
                 },
                 label = {
-                    CompositionLocalProvider(LocalDensity provides labelDensity) {
+                    NarrowLabelScale {
                         Text(
                             text = destination.label,
                             style = MaterialTheme.typography.labelSmall,

@@ -2,6 +2,7 @@ package org.umn.jalankita.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -96,11 +97,13 @@ class ReportViewModel(
 
     // --- Location ---
 
+    private var locationJob: Job? = null
+
     fun requestLocation() {
         if (_draft.value.locationStatus == LocationUiStatus.Loading) return
         _draft.value = _draft.value.copy(locationStatus = LocationUiStatus.Loading)
 
-        viewModelScope.launch {
+        locationJob = viewModelScope.launch {
             locationProvider.getCurrentLocation()
                 .onSuccess { point ->
                     _draft.value = _draft.value.copy(
@@ -127,13 +130,16 @@ class ReportViewModel(
     }
 
     fun setManualLocation(latitude: Double, longitude: Double) {
+        // A GPS fix still on its way must not replace the point the user chose.
+        locationJob?.cancel()
         val point = LocationPoint(latitude, longitude, isManual = true)
         _draft.value = _draft.value.copy(
             location = point,
             streetName = null,
+            isResolvingStreet = false,
             locationStatus = LocationUiStatus.Ready,
         )
-        viewModelScope.launch { resolveStreetName(point) }
+        locationJob = viewModelScope.launch { resolveStreetName(point) }
     }
 
     /**
@@ -224,8 +230,14 @@ class ReportViewModel(
         }
     }
 
-    /** Drops an abandoned draft's photo so it does not linger in app storage. */
-    fun discardDraft() {
-        if (_submitted.value == null) photoStorage.delete(_draft.value.photoPath)
+    /**
+     * Drops an abandoned draft's photo, however the user left the flow. Once a submit
+     * has started the report may already be stored, so its photo is left alone.
+     */
+    override fun onCleared() {
+        val draft = _draft.value
+        if (_submitted.value == null && !draft.isSubmitting && draft.submitError == null) {
+            photoStorage.delete(draft.photoPath)
+        }
     }
 }

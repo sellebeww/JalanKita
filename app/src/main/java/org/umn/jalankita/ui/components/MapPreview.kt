@@ -35,7 +35,7 @@ import org.umn.jalankita.ui.theme.Spacing
 fun MapUnavailablePlaceholder(
     modifier: Modifier = Modifier,
     message: String = "Peta belum tersedia pada versi ini. Lokasi tetap tercatat " +
-        "lewat koordinat GPS.",
+        "lewat koordinat.",
     onClick: (() -> Unit)? = null,
 ) {
     Box(

@@ -1,5 +1,6 @@
 package org.umn.jalankita.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -48,17 +49,21 @@ import java.io.File
 @Composable
 fun ConfirmReportScreen(
     draft: ReportDraftState,
+    canSync: Boolean,
     onEdit: () -> Unit,
     onSubmit: () -> Unit,
     onBack: () -> Unit,
 ) {
+    // Leaving now would hide the result of a submit that is still running.
+    BackHandler(enabled = draft.isSubmitting) { }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             AppTopBar(
                 title = "Konfirmasi Laporan",
                 subtitle = "Langkah 2 dari 2 · Periksa sebelum mengirim",
-                onBack = onBack,
+                onBack = { if (!draft.isSubmitting) onBack() },
             )
         },
     ) { innerPadding ->
@@ -68,10 +73,7 @@ fun ConfirmReportScreen(
                 .padding(innerPadding)
                 .navigationBarsPadding(),
         ) {
-            OfflineBanner(
-                visible = !draft.isOnline,
-                text = "Mode offline — laporan disimpan di perangkat dan dikirim otomatis nanti.",
-            )
+            OfflineBanner(visible = !draft.isOnline)
 
             Column(
                 Modifier
@@ -127,7 +129,7 @@ fun ConfirmReportScreen(
                     DetailRow(
                         label = "Nama Jalan",
                         value = draft.streetName?.takeIf { it.isNotBlank() }
-                            ?: "Tersimpan berdasarkan koordinat GPS.",
+                            ?: "Tersimpan berdasarkan koordinat.",
                     )
                     RowDivider()
                     DetailRow("Latitude", draft.location?.latitude?.asCoordinate() ?: "-")
@@ -169,9 +171,14 @@ fun ConfirmReportScreen(
                         )
                         Spacer(Modifier.width(Spacing.sm))
                         Text(
-                            text = "Laporan disimpan di perangkat terlebih dahulu, lalu dikirim " +
-                                "ke server saat koneksi tersedia. Tidak ada yang hilang " +
-                                "walau Anda sedang offline.",
+                            text = if (canSync) {
+                                "Laporan disimpan di perangkat terlebih dahulu, lalu dikirim " +
+                                    "ke server saat koneksi tersedia. Tidak ada yang hilang " +
+                                    "walau Anda sedang offline."
+                            } else {
+                                "Laporan disimpan di perangkat ini. Pengiriman ke server " +
+                                    "belum diaktifkan."
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -200,7 +207,7 @@ fun ConfirmReportScreen(
                         modifier = Modifier.weight(1f).height(Dimens.buttonHeight),
                     )
                     PrimaryButton(
-                        text = if (draft.isOnline) "Kirim Laporan" else "Simpan Laporan",
+                        text = if (canSync && draft.isOnline) "Kirim Laporan" else "Simpan Laporan",
                         onClick = onSubmit,
                         icon = Icons.AutoMirrored.Outlined.Send,
                         enabled = draft.canSubmit,

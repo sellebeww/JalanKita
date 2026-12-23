@@ -20,7 +20,7 @@ import java.io.File
  * round trip. The uploaded copy is the fallback.
  *
  * shortcut: the bucket is private and Coil sends no token, so that fallback shows the
- * category illustration; use signed URLs once reports are restored on a new device.
+ * category illustration, also for restored reports; use signed URLs to show them.
  */
 fun Report.imageModel(): Any? {
     val local = photoPath?.let(::File)?.takeIf { it.exists() && it.length() > 0 }

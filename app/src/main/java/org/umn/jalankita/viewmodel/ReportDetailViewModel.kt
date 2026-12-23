@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import org.umn.jalankita.data.media.PhotoStorage
 import org.umn.jalankita.data.repository.ReportRepository
 import org.umn.jalankita.model.Report
 import org.umn.jalankita.model.ReporterProfile
@@ -22,17 +24,27 @@ data class ReportDetailUiState(
     val reporter: ReporterProfile? = null,
     val isOnline: Boolean = true,
     val isLoading: Boolean = true,
+    /** False while no server is configured: reports then stay on this device. */
+    val canSync: Boolean = false,
+    /** Reports from other accounts on this phone are readable, not editable. */
+    val isOwn: Boolean = false,
 ) {
+    /** Mine, and not on the server or on its way there. */
+    val canDelete: Boolean
+        get() = isOwn && report != null && report.syncStatus != SyncStatus.SYNCED &&
+            report.syncStatus != SyncStatus.SYNCING
+
     /** Offering a retry only makes sense when it could actually do something. */
-    val canRetrySync: Boolean
-        get() = report != null && report.syncStatus != SyncStatus.SYNCED &&
-            report.syncStatus != SyncStatus.SYNCING && isOnline
+    val canRetrySync: Boolean get() = canDelete && canSync && isOnline
 }
 
 class ReportDetailViewModel(
     private val reportRepository: ReportRepository,
-    reportId: String,
+    private val photoStorage: PhotoStorage,
+    private val reportId: String,
     networkMonitor: ConnectivityMonitor,
+    currentUserId: String?,
+    canSync: Boolean,
 ) : ViewModel() {
 
     private val report = reportRepository.observeReport(reportId)
@@ -55,6 +67,8 @@ class ReportDetailViewModel(
             reporter = reporter,
             isOnline = isOnline,
             isLoading = false,
+            canSync = canSync,
+            isOwn = report != null && report.userId == currentUserId,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -62,5 +76,18 @@ class ReportDetailViewModel(
         initialValue = ReportDetailUiState(),
     )
 
-    fun retrySync() = reportRepository.requestSync()
+    fun retrySync() {
+        viewModelScope.launch { reportRepository.retrySync(reportId) }
+    }
+
+    /** [onDeleted] only runs when the report was really removed. */
+    fun delete(onDeleted: () -> Unit) {
+        val report = uiState.value.takeIf { it.canDelete }?.report ?: return
+        viewModelScope.launch {
+            if (reportRepository.deleteUnsentReport(report)) {
+                photoStorage.delete(report.photoPath)
+                onDeleted()
+            }
+        }
+    }
 }

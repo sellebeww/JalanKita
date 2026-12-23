@@ -35,7 +35,7 @@ enum class DamageCategory(
         id = "CRACK",
         label = "Retak Jalan",
         description = "Garis retak memanjang atau menyerupai kulit buaya. Tahap awal " +
-            "kerusakan — air masuk lewat retakan dan berubah menjadi lubang.",
+            "kerusakan: air masuk lewat retakan dan berubah menjadi lubang.",
         example = "Retak rambut memanjang ± 6 meter di tengah lajur, mulai " +
             "bercabang setelah musim hujan.",
         photoTip = "Ambil tegak lurus dari atas agar pola retakan terlihat jelas, " +
@@ -79,7 +79,7 @@ enum class DamageCategory(
         id = "FLOODING",
         label = "Genangan Air",
         description = "Air menggenang di atas jalan rusak dan menutupi lubang di " +
-            "bawahnya — bahaya yang tidak terlihat oleh pengendara.",
+            "bawahnya, bahaya yang tidak terlihat oleh pengendara.",
         example = "Genangan selebar satu lajur yang tidak surut sejak pagi, " +
             "menutupi lubang di bawah permukaan air.",
         photoTip = "Foto saat air masih menggenang dan tandai perkiraan " +

@@ -11,6 +11,7 @@ import org.umn.jalankita.data.local.toDomain
 import org.umn.jalankita.data.location.LocationProvider
 import org.umn.jalankita.data.media.PhotoStorage
 import org.umn.jalankita.data.remote.SupabaseRepository
+import org.umn.jalankita.data.remote.toEntity
 import org.umn.jalankita.model.ReportStatus
 import org.umn.jalankita.model.SyncStatus
 import org.umn.jalankita.util.ConnectivityMonitor
@@ -47,10 +48,10 @@ class ReportSyncEngine(
     private val notificationPresenter: StatusNotifier,
 ) {
 
-    suspend fun syncAll(): SyncSummary {
+    suspend fun syncAll(userId: String): SyncSummary {
         if (!networkMonitor.currentlyOnline()) return SyncSummary()
 
-        val pending = reportDao.getPendingSyncReports()
+        val pending = reportDao.getPendingSyncReports(userId)
         var succeeded = 0
         var failed = 0
 
@@ -62,6 +63,9 @@ class ReportSyncEngine(
     }
 
     private val syncMutex = Mutex()
+
+    /** Two passes pulling at once would announce the same status change twice. */
+    private val pullMutex = Mutex()
 
     /** Returns true only when the report is confirmed stored on the server. */
     // Immediate sends and background passes share the same engine.
@@ -137,14 +141,19 @@ class ReportSyncEngine(
 
     /**
      * Pulls authority-side status changes down. Only [ReportEntity.reportStatus] is
-     * touched — local sync bookkeeping is ours, not the server's.
+     * touched — local sync bookkeeping is ours, not the server's. Reports this
+     * device has never seen are restored, so a new phone shows the full history.
      */
-    suspend fun pullRemoteStatuses(userId: String) {
-        if (!networkMonitor.currentlyOnline()) return
+    suspend fun pullRemoteStatuses(userId: String) = pullMutex.withLock {
+        if (!networkMonitor.currentlyOnline()) return@withLock
 
-        val remoteReports = runCatching { remote.fetchReports(userId) }.getOrNull() ?: return
+        val remoteReports = runCatching { remote.fetchReports(userId) }.getOrNull() ?: return@withLock
         remoteReports.forEach { row ->
-            val local = reportDao.getReportById(row.id) ?: return@forEach
+            val local = reportDao.getReportById(row.id)
+            if (local == null) {
+                reportDao.insertReport(row.toEntity(existing = null))
+                return@forEach
+            }
             if (local.reportStatus == row.reportStatus) return@forEach
 
             reportDao.updateReportStatus(row.id, row.reportStatus, System.currentTimeMillis())

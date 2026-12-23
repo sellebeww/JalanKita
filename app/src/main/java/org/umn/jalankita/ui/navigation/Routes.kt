@@ -34,6 +34,9 @@ object Routes {
     const val REPORT_SUCCESS = "report_success/{$ARG_SUCCESS_SYNCED}"
     fun reportSuccess(synced: Boolean): String = "report_success/$synced"
 
+    /** Reachable without a session. */
+    val signedOutRoutes = setOf(SPLASH, LOGIN, REGISTER)
+
     /** The five bottom-bar destinations. */
     val bottomBarRoutes = setOf(HOME, MAP, HISTORY, NOTIFICATIONS, PROFILE)
 }

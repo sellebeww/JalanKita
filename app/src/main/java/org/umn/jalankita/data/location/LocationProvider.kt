@@ -8,9 +8,12 @@ import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
+import android.os.CancellationSignal
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
+import androidx.core.location.LocationListenerCompat
+import androidx.core.location.LocationManagerCompat
 import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
@@ -44,7 +47,8 @@ enum class LocationFailure {
 }
 
 /**
- * GPS access via Play Services.
+ * GPS access via Play Services, falling back to the platform's own GPS on phones
+ * that ship without them.
  *
  * Coordinates come from the device and work without internet. Reverse geocoding
  * does need the network, so it is a separate, optional call that never blocks a
@@ -75,7 +79,7 @@ class LocationProvider(private val context: Context) {
         }
 
         val location = withTimeoutOrNull(timeoutMillis) {
-            requestFreshLocation() ?: lastKnownLocation()
+            requestFreshLocation() ?: lastKnownLocation() ?: platformLocation()
         } ?: return Result.failure(LocationException(LocationFailure.Timeout))
 
         return Result.success(LocationPoint(location.latitude, location.longitude))
@@ -112,6 +116,28 @@ class LocationProvider(private val context: Context) {
         }
     }
 
+    /** Null when no provider is on. */
+    private fun platformProvider(manager: LocationManager): String? =
+        listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            .firstOrNull { manager.isProviderEnabled(it) }
+
+    @SuppressLint("MissingPermission")
+    private suspend fun platformLocation(): Location? = suspendCancellableCoroutine { continuation ->
+        val signal = CancellationSignal()
+        continuation.invokeOnCancellation { signal.cancel() }
+        runCatching {
+            val manager = checkNotNull(context.getSystemService<LocationManager>())
+            LocationManagerCompat.getCurrentLocation(
+                manager,
+                checkNotNull(platformProvider(manager)),
+                signal,
+                ContextCompat.getMainExecutor(context),
+            ) { location -> if (continuation.isActive) continuation.resume(location) }
+        }.onFailure {
+            if (continuation.isActive) continuation.resume(null)
+        }
+    }
+
     /**
      * A stream of positions, for the proximity alerts.
      *
@@ -138,15 +164,34 @@ class LocationProvider(private val context: Context) {
             }
         }
 
+        val platformManager = context.getSystemService<LocationManager>()
+        val platformListener = LocationListenerCompat { trySend(LocationPoint(it.latitude, it.longitude)) }
+
         // Seed immediately so the first alert does not wait for the first update.
         runCatching { lastKnownLocation() }.getOrNull()
             ?.let { trySend(LocationPoint(it.latitude, it.longitude)) }
 
         runCatching {
             fusedClient.requestLocationUpdates(request, callback, context.mainLooper)
+                .addOnFailureListener {
+                    // Without Play Services the request fails here instead of throwing.
+                    runCatching {
+                        val manager = checkNotNull(platformManager)
+                        manager.requestLocationUpdates(
+                            checkNotNull(platformProvider(manager)),
+                            intervalMillis,
+                            20f,
+                            platformListener,
+                            context.mainLooper,
+                        )
+                    }
+                }
         }.onFailure { close(it) }
 
-        awaitClose { runCatching { fusedClient.removeLocationUpdates(callback) } }
+        awaitClose {
+            runCatching { fusedClient.removeLocationUpdates(callback) }
+            runCatching { platformManager?.removeUpdates(platformListener) }
+        }
     }.distinctUntilChanged()
 
     /**
